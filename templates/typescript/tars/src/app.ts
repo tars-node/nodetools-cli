@@ -1,6 +1,6 @@
 import * as Tars from "@tars/rpc"
 import path from "path"
-// TODO:write .tars file in protocol directory，and use tars2node to parse it to typescript server side code
+// Edit the IDL in src/protocol/ and run npm run generate from the project root.
 import {${APP}} from "./protocol/${TARSFILE_NAME}Imp"
 
 const APP_NAME = "${APP}", SERVER_NAME = "${SERVER}", OBJ_NAME = "${OBJ}";

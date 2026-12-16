@@ -4,6 +4,7 @@
   "description": "",
   "main": "app.js",
   "scripts": {
+    "generate": "node generate.cjs",
     "dev": "cross-env NODE_ENV=dev ./node_modules/.bin/nodemon app.js",
     "eslint": "./node_modules/.bin/eslint ./ --ext .js",
     "upload": "./node_modules/.bin/nodetools upload"
@@ -19,6 +20,7 @@
     "nodemon": "^1.17.5"
   },
   "dependencies": {
+    "@tars/stream": "^2.1.2",
     "@tars/rpc": "^2.0.11"
   },
   "tars": {

@@ -60,3 +60,7 @@ tars协议服务，需要先转换tars协议文件，实现业务逻辑后运行
   -h, --help                   display help for command
 ```
 参数要求与通过终端输入时一致。
+
+### 安装 IDL 编译器
+
+首次生成代码前执行 `sh scripts/install-tarsc.sh`，Windows PowerShell 执行 `.\scripts\install-tarsc.ps1`。脚本按 `tarsc.lock` 校验并安装当前主机的编译器。各项目共享 `~/.tars/versions` 或 `TARSC_CACHE_DIR`。离线时追加 `--assets 目录`（PowerShell 用 `-Assets 目录`），提供同批 ZIP。
