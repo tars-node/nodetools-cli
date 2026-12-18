@@ -1,21 +1,61 @@
 name: 发布 NPM 包
-
 on:
   push:
-    tags:
-      - 'v*' # 匹配所有以v开头的tag
-
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to retry
+        type: string
+        required: true
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: npm-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v4
+      - name: Validate release reference
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+      - uses: actions/checkout@v6
         with:
-          node-version: '18'
-          registry-url: 'https://registry.npmjs.org'
-      - name: 配置 NPM 认证
-        run: npm config set //registry.npmjs.org/:_authToken ${{ secrets.NODE_AUTH_TOKEN }}
-      - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify package and publish via npm Trusted Publishing
+        run: |
+          set -euo pipefail
+          test "$(node -p 'require("./package.json").name')" = '@tars/nodetools-cli'
+          test "v$(node -p 'require("./package.json").version')" = "$TAG"
+          npm --version
+          archive=$(npm pack --silent --ignore-scripts)
+          tar tzf "$archive" > "$RUNNER_TEMP/files"
+          for file in build/bin/nodetools.js tarsc.lock scripts/install-tarsc.sh scripts/install-tarsc.ps1 templates/{javascript,typescript}/tars/generate.cjs; do
+            grep -Fx "package/$file" "$RUNNER_TEMP/files"
+          done
+          spec="@tars/nodetools-cli@${TAG#v}"
+          expected="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          if actual=$(npm view "$spec" dist.integrity --prefer-online); then
+            test "$actual" = "$expected"
+            echo "Verified existing $spec"
+            exit 0
+          fi
+          npm publish "$archive" --access public --ignore-scripts
+          for delay in 2 5 10 20 30; do
+            sleep "$delay"
+            if actual=$(npm view "$spec" dist.integrity --prefer-online); then
+              test "$actual" = "$expected"
+              exit 0
+            fi
+          done
+          exit 1
