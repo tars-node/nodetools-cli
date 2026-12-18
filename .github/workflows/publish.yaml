@@ -45,7 +45,23 @@ jobs:
           done
           spec="@tars/nodetools-cli@${TAG#v}"
           expected="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
-          if actual=$(npm view "$spec" dist.integrity --prefer-online); then
+          # Read the exact version without relying on a cached package index.
+          integrity() {
+            node - "${TAG#v}" <<'JS'
+          const version = process.argv[2]
+          const url = 'https://registry.npmjs.org/@tars%2fnodetools-cli/' + version
+          fetch(url, { signal: AbortSignal.timeout(10000) }).then(async res => {
+            if (res.status === 404) return
+            if (!res.ok) throw Error('Registry HTTP ' + res.status)
+            const pkg = await res.json()
+            if (pkg.name !== '@tars/nodetools-cli' || pkg.version !== version || !pkg.dist?.integrity)
+              throw Error('Invalid package metadata')
+            console.log(pkg.dist.integrity)
+          }).catch(err => { console.error(err.message); process.exitCode = 1 })
+          JS
+          }
+          actual=$(integrity)
+          if [[ -n "$actual" ]]; then
             test "$actual" = "$expected"
             echo "Verified existing $spec"
             exit 0
@@ -57,11 +73,15 @@ jobs:
             grep -E '^npm (verbose oidc |error )' "$RUNNER_TEMP/publish.log" || true
             exit 1
           fi
-          for delay in 2 5 10 20 30; do
+          # Newly published metadata can take several minutes to propagate.
+          # Retry reads only. Never publish again on a delayed response.
+          for delay in 2 5 10 20 30 45 60 60 60; do
             sleep "$delay"
-            if actual=$(npm view "$spec" dist.integrity --prefer-online); then
+            if actual=$(integrity) && [[ -n "$actual" ]]; then
               test "$actual" = "$expected"
+              echo "Verified published $spec"
               exit 0
             fi
           done
+          echo "::error::Registry did not return metadata for $spec after publication"
           exit 1
