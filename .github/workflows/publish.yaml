@@ -50,7 +50,13 @@ jobs:
             echo "Verified existing $spec"
             exit 0
           fi
-          npm publish "$archive" --access public --ignore-scripts
+          # npm otherwise reports only ENEEDAUTH for failed OIDC exchanges.
+          # Limit diagnostics to npm's OIDC messages, never print request URLs or headers.
+          echo "Trusted publisher workflow: $GITHUB_WORKFLOW_REF"
+          if ! npm publish "$archive" --access public --ignore-scripts --loglevel=verbose 2>"$RUNNER_TEMP/publish.log"; then
+            grep -E '^npm (verbose oidc |error )' "$RUNNER_TEMP/publish.log" || true
+            exit 1
+          fi
           for delay in 2 5 10 20 30; do
             sleep "$delay"
             if actual=$(npm view "$spec" dist.integrity --prefer-online); then
