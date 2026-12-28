@@ -4,8 +4,8 @@ const manifest = require.resolve("@tars/nodetools-cli/package.json");
 const scripts = path.join(path.dirname(manifest), "scripts");
 const windows = process.platform === "win32";
 const resolver = windows
-    ? ["-NoProfile", "-NonInteractive", "-File", path.join(scripts, "install-tarsc.ps1"), "-Resolve"]
-    : [path.join(scripts, "install-tarsc.sh"), "--resolve"];
+    ? ["-NoProfile", "-NonInteractive", "-File", path.join(scripts, "install-tarsc.ps1"), "-Ensure"]
+    : [path.join(scripts, "install-tarsc.sh"), "--ensure"];
 const tool = execFileSync(windows ? "powershell.exe" : "sh", resolver, {
     encoding: "utf8", stdio: ["ignore", "pipe", "inherit"]
 }).trimEnd();

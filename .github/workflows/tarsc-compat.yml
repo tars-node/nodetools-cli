@@ -17,8 +17,7 @@ jobs:
       - name: Verify compatibility
         shell: bash
         run: |
-          sh scripts/install-tarsc.sh
-          tool=$(sh scripts/install-tarsc.sh --resolve)
+          tool=$(sh scripts/install-tarsc.sh --ensure)
           mkdir generated
           cd generated
           echo 'module Demo { interface Hello { int ping(string name); }; };' > Hello.tars
