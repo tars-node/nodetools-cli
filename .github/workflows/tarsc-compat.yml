@@ -29,3 +29,4 @@ jobs:
           echo 'module Demo { interface Hello { int ping(string name); }; };' > Hello.tars
           "$tool" --compat=tars2node --server Hello.tars
           for file in *.js; do node --check "$file"; done
+      - run: node --test test/scaffold.js
